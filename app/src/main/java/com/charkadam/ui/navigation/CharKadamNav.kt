@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -31,6 +32,7 @@ import com.charkadam.ui.screens.CalendarScreen
 import com.charkadam.ui.screens.DashboardScreen
 import com.charkadam.ui.screens.FirstLaunchScreen
 import com.charkadam.ui.screens.ManageScreen
+import com.charkadam.ui.screens.SplashScreen
 import com.charkadam.viewmodel.StudyViewModel
 
 enum class CharKadamDestination(
@@ -47,19 +49,25 @@ enum class CharKadamDestination(
 fun CharKadamApp(
     viewModel: StudyViewModel
 ) {
+    val hasCompletedSplash by viewModel.hasCompletedSplash.collectAsStateWithLifecycle()
     val hasDomains by viewModel.hasDomains.collectAsStateWithLifecycle()
     val isSetupBypassed by viewModel.isSetupBypassed.collectAsStateWithLifecycle()
     val isLoadingTemplate by viewModel.isLoadingTemplate.collectAsStateWithLifecycle()
 
     when {
+        !hasCompletedSplash -> {
+            SplashScreen(onFinished = viewModel::completeSplash)
+            return
+        }
+
         hasDomains == null -> {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
+                    .background(Color(0xFF070B14)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = Color(0xFF06B6D4))
             }
             return
         }
@@ -170,6 +178,7 @@ fun CharKadamApp(
                     },
                     onDeleteDomain = viewModel::deleteDomain,
                     onAddTask = viewModel::addTask,
+                    onAddTasksBulk = viewModel::addTasksBulk,
                     onUpdateTask = viewModel::updateTask,
                     onDeleteTask = viewModel::deleteTask,
                     onToggleTask = viewModel::toggleTaskCompletion

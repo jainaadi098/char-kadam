@@ -139,16 +139,16 @@ object CalendarIntensityColors {
 }
 
 val PresetDomainColors = listOf(
-    "#3B82F6", // Blue
-    "#10B981", // Emerald
-    "#8B5CF6", // Violet
-    "#F59E0B", // Amber
+    "#F97316", // Orange (01 DSA)
+    "#3B82F6", // Blue (02 System Design)
+    "#10B981", // Emerald (03 SQL)
+    "#8B5CF6", // Violet (04 APIs)
+    "#06B6D4", // Cyan (06 Computer Networks)
+    "#EAB308", // Yellow (07 Linux)
     "#EF4444", // Red
-    "#06B6D4", // Cyan
     "#EC4899", // Pink
     "#6366F1", // Indigo
-    "#14B8A6", // Teal
-    "#F97316"  // Orange
+    "#14B8A6"  // Teal
 )
 
 fun parseHexColor(hex: String, fallback: Color = Color(0xFF3B82F6)): Color {

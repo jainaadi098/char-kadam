@@ -1,5 +1,6 @@
 package com.charkadam.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,8 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -37,10 +40,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.charkadam.ui.theme.CalendarIntensityColors
+import com.charkadam.R
 
 @Composable
 fun FirstLaunchScreen(
@@ -49,8 +54,6 @@ fun FirstLaunchScreen(
     onLoadStarterTemplate: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val palette = CalendarIntensityColors.palette()
-
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -59,34 +62,26 @@ fun FirstLaunchScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Brand mark + identity
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // 4 escalating steps representing Char Kadam
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    listOf(18.dp, 28.dp, 38.dp, 50.dp).forEachIndexed { index, height ->
-                        Box(
-                            modifier = Modifier
-                                .width(14.dp)
-                                .height(height)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(palette.colorForLevel(index + 1))
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
+                Image(
+                    painter = painterResource(id = R.drawable.char_kadam_logo),
+                    contentDescription = "Char Kadam Logo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .size(104.dp)
+                        .clip(CircleShape)
+                )
 
                 Text(
                     text = "Char Kadam",
@@ -127,28 +122,39 @@ fun FirstLaunchScreen(
                     PillarRow(
                         icon = Icons.Rounded.Flag,
                         title = "Plan",
-                        description = "Create your own custom Domains"
+                        description = "6 ready domains (120 tasks) or build your own"
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     PillarRow(
                         icon = Icons.Rounded.TrackChanges,
                         title = "Focus",
-                        description = "Add tasks with optional deadlines"
+                        description = "Add single or grouped tasks with optional deadlines"
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     PillarRow(
                         icon = Icons.Rounded.CheckCircle,
                         title = "Track",
-                        description = "Check off tasks for live progress bars"
+                        description = "Check off tasks for live domain progress bars"
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     PillarRow(
                         icon = Icons.Rounded.CalendarMonth,
                         title = "Consistency",
-                        description = "Build streaks on a 4-level calendar grid"
+                        description = "Build streaks on a 4-level calendar heatmap"
                     )
                 }
             }
+
+            // Starter roadmap hint
+            Text(
+                text = "Starter Roadmap includes 20 tasks each for DSA, System Design, SQL, APIs, Computer Networks & Linux.",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 6.dp)
+            )
+
+            Spacer(modifier = Modifier.weight(1f, fill = true))
 
             // Setup actions
             Column(
@@ -172,7 +178,7 @@ fun FirstLaunchScreen(
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text(
-                            text = "Setting up workspace...",
+                            text = "Loading 120 tasks...",
                             style = MaterialTheme.typography.titleSmall
                         )
                     } else {
@@ -183,7 +189,7 @@ fun FirstLaunchScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Load Starter Template",
+                            text = "Load Starter Roadmap (120 Tasks)",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )

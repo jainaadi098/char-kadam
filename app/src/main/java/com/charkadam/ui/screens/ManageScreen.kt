@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Event
+import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -99,6 +100,7 @@ fun ManageScreen(
     onUpdateDomain: (domainId: Long, name: String, colorHex: String) -> Unit,
     onDeleteDomain: (DomainEntity) -> Unit,
     onAddTask: (domainId: Long, title: String, deadline: String?) -> Unit,
+    onAddTasksBulk: (domainId: Long, rawTitles: String) -> Unit,
     onUpdateTask: (TaskEntity) -> Unit,
     onDeleteTask: (TaskEntity) -> Unit,
     onToggleTask: (TaskEntity) -> Unit,
@@ -110,6 +112,7 @@ fun ManageScreen(
     var showDomainDialog by remember { mutableStateOf(false) }
     var editingDomain by remember { mutableStateOf<DomainEntity?>(null) }
     var deletingDomain by remember { mutableStateOf<DomainEntity?>(null) }
+    var groupAddDomain by remember { mutableStateOf<DomainEntity?>(null) }
 
     var showTaskDialog by remember { mutableStateOf(false) }
     var editingTask by remember { mutableStateOf<TaskEntity?>(null) }
@@ -187,6 +190,7 @@ fun ManageScreen(
                                     domain = domain,
                                     completedCount = stats?.completedTasks ?: 0,
                                     totalCount = stats?.totalTasks ?: 0,
+                                    onGroupAdd = { groupAddDomain = domain },
                                     onEdit = {
                                         editingDomain = domain
                                         showDomainDialog = true
@@ -426,6 +430,17 @@ fun ManageScreen(
             }
         )
     }
+
+    groupAddDomain?.let { domain ->
+        GroupAddTasksDialog(
+            domain = domain,
+            onDismiss = { groupAddDomain = null },
+            onSave = { rawLines ->
+                onAddTasksBulk(domain.id, rawLines)
+                groupAddDomain = null
+            }
+        )
+    }
 }
 
 @Composable
@@ -433,6 +448,7 @@ private fun ManageDomainCard(
     domain: DomainEntity,
     completedCount: Int,
     totalCount: Int,
+    onGroupAdd: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -473,6 +489,13 @@ private fun ManageDomainCard(
                     text = "$completedCount/$totalCount tasks completed",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(onClick = onGroupAdd) {
+                Icon(
+                    imageVector = Icons.Rounded.PlaylistAdd,
+                    contentDescription = "Group add tasks",
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
             IconButton(onClick = onEdit) {
@@ -884,6 +907,82 @@ private fun TaskEditorDialog(
             DatePicker(state = datePickerState)
         }
     }
+}
+
+@Composable
+private fun GroupAddTasksDialog(
+    domain: DomainEntity,
+    onDismiss: () -> Unit,
+    onSave: (rawTitles: String) -> Unit
+) {
+    var rawText by remember(domain) { mutableStateOf("") }
+    var showError by remember { mutableStateOf(false) }
+
+    val parsedCount = remember(rawText) {
+        rawText.lines().count { it.trim().isNotEmpty() }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Group Add to ${domain.name}",
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Paste or type one task per line. Each line will be inserted as its own task.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = rawText,
+                    onValueChange = {
+                        rawText = it
+                        if (showError && it.isNotBlank()) showError = false
+                    },
+                    label = { Text("Tasks (one per line)") },
+                    placeholder = {
+                        Text("Arrays\nStrings\nHashing\nTwo Pointers")
+                    },
+                    minLines = 5,
+                    maxLines = 10,
+                    isError = showError,
+                    supportingText = {
+                        Text(
+                            if (showError) {
+                                "Please enter at least one task"
+                            } else {
+                                "$parsedCount task${if (parsedCount == 1) "" else "s"} ready to add"
+                            }
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (parsedCount == 0) {
+                        showError = true
+                    } else {
+                        onSave(rawText)
+                    }
+                }
+            ) {
+                Text(if (parsedCount > 0) "Add $parsedCount" else "Add Tasks")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable

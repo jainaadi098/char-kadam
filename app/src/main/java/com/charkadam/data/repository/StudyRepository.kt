@@ -113,6 +113,27 @@ class StudyRepository(
     suspend fun addTasks(tasks: List<TaskEntity>): List<Long> =
         studyDao.insertTasks(tasks)
 
+    /**
+     * Inserts multiple task titles into a single domain as separate [TaskEntity] rows.
+     */
+    suspend fun addTasksBulk(
+        domainId: Long,
+        titles: List<String>
+    ): List<Long> {
+        val cleanedTasks = titles
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { title ->
+                TaskEntity(
+                    domainId = domainId,
+                    title = title,
+                    status = TaskStatus.NOT_STARTED
+                )
+            }
+        if (cleanedTasks.isEmpty()) return emptyList()
+        return studyDao.insertTasks(cleanedTasks)
+    }
+
     suspend fun updateTask(task: TaskEntity) =
         studyDao.updateTask(
             task.copy(
@@ -149,151 +170,203 @@ class StudyRepository(
     }
 
     // -------------------------------------------------------------------------
-    // Starter Template (First-Launch Setup Gate)
+    // Starter Roadmap (First-Launch Setup Gate: 6 Domains × 20 Tasks = 120)
     // -------------------------------------------------------------------------
 
     /**
-     * Inserts sample Domains and Tasks so first-time users can immediately
-     * explore progress bars and all 4 calendar intensity levels.
+     * Inserts the pre-loaded 6-domain starter roadmap (120 separate [TaskEntity] rows).
      * No-op if the database already contains at least one domain.
      */
     suspend fun loadStarterTemplate(today: LocalDate = LocalDate.now()) {
         if (hasDomains()) return
 
         val todayStr = today.toString()
-        val dMinus1 = today.minusDays(1).toString()
-        val dMinus2 = today.minusDays(2).toString()
-        val dMinus3 = today.minusDays(3).toString()
-        val dMinus4 = today.minusDays(4).toString()
 
-        val dsaId = studyDao.insertDomain(
-            DomainEntity(
-                name = "Data Structures",
-                colorHex = "#3B82F6",
-                createdAt = todayStr
+        STARTER_ROADMAP.forEach { domainSpec ->
+            val domainId = studyDao.insertDomain(
+                DomainEntity(
+                    name = domainSpec.name,
+                    colorHex = domainSpec.colorHex,
+                    createdAt = todayStr
+                )
             )
-        )
-        val systemDesignId = studyDao.insertDomain(
-            DomainEntity(
-                name = "System Design",
-                colorHex = "#8B5CF6",
-                createdAt = todayStr
-            )
-        )
-        val readingId = studyDao.insertDomain(
-            DomainEntity(
-                name = "Daily Reading",
-                colorHex = "#10B981",
-                createdAt = todayStr
-            )
-        )
-
-        val starterTasks = listOf(
-            // Data Structures (5 tasks: 3 mastered, 2 upcoming)
-            TaskEntity(
-                domainId = dsaId,
-                title = "Arrays & Sliding Window",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus4
-            ),
-            TaskEntity(
-                domainId = dsaId,
-                title = "Linked Lists & Two Pointers",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus3
-            ),
-            TaskEntity(
-                domainId = dsaId,
-                title = "Binary Tree Traversals",
-                status = TaskStatus.MASTERED,
-                completedAt = todayStr
-            ),
-            TaskEntity(
-                domainId = dsaId,
-                title = "Graph BFS & DFS Practice",
-                status = TaskStatus.NOT_STARTED,
-                deadline = today.plusDays(3).toString()
-            ),
-            TaskEntity(
-                domainId = dsaId,
-                title = "Dynamic Programming Basics",
-                status = TaskStatus.NOT_STARTED,
-                deadline = today.plusDays(7).toString()
-            ),
-            // System Design (5 tasks: 3 mastered, 2 upcoming)
-            TaskEntity(
-                domainId = systemDesignId,
-                title = "Load Balancing Fundamentals",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus3
-            ),
-            TaskEntity(
-                domainId = systemDesignId,
-                title = "Caching Strategies (LRU/LFU)",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus2
-            ),
-            TaskEntity(
-                domainId = systemDesignId,
-                title = "Database Indexing & Sharding",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus1
-            ),
-            TaskEntity(
-                domainId = systemDesignId,
-                title = "Message Queues Overview",
-                status = TaskStatus.NOT_STARTED,
-                deadline = today.plusDays(4).toString()
-            ),
-            TaskEntity(
-                domainId = systemDesignId,
-                title = "Design a Rate Limiter",
-                status = TaskStatus.NOT_STARTED,
-                deadline = today.plusDays(8).toString()
-            ),
-            // Daily Reading (6 tasks: 6 mastered — demonstrates Level 1, 2, 3, and 4+ days)
-            TaskEntity(
-                domainId = readingId,
-                title = "Read Chapter 1 summary notes",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus3
-            ),
-            TaskEntity(
-                domainId = readingId,
-                title = "Highlight key concepts from article",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus2
-            ),
-            TaskEntity(
-                domainId = readingId,
-                title = "Write 3 takeaway bullets",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus2
-            ),
-            TaskEntity(
-                domainId = readingId,
-                title = "Review flashcard deck",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus2
-            ),
-            TaskEntity(
-                domainId = readingId,
-                title = "Read 20 pages of study guide",
-                status = TaskStatus.MASTERED,
-                completedAt = dMinus1
-            ),
-            TaskEntity(
-                domainId = readingId,
-                title = "Skim architecture case study",
-                status = TaskStatus.MASTERED,
-                completedAt = todayStr
-            )
-        )
-
-        studyDao.insertTasks(starterTasks)
+            val tasks = domainSpec.tasks.map { title ->
+                TaskEntity(
+                    domainId = domainId,
+                    title = title,
+                    status = TaskStatus.NOT_STARTED
+                )
+            }
+            studyDao.insertTasks(tasks)
+        }
     }
+
+    private data class StarterDomainSpec(
+        val name: String,
+        val colorHex: String,
+        val tasks: List<String>
+    )
 
     companion object {
         fun todayIso(): String = LocalDate.now().toString()
+
+        private val STARTER_ROADMAP: List<StarterDomainSpec> = listOf(
+            StarterDomainSpec(
+                name = "01 DSA",
+                colorHex = "#F97316",
+                tasks = listOf(
+                    "Arrays",
+                    "Strings",
+                    "Hashing",
+                    "Two Pointers",
+                    "Sliding Window",
+                    "Binary Search",
+                    "Recursion",
+                    "Backtracking",
+                    "Linked Lists",
+                    "Stacks & Queues",
+                    "Heaps / Priority Queue",
+                    "Binary Trees",
+                    "Binary Search Trees",
+                    "Tries",
+                    "Graphs: BFS & DFS",
+                    "Topological Sort",
+                    "Dijkstra's Shortest Path",
+                    "Union-Find",
+                    "Dynamic Programming",
+                    "Greedy"
+                )
+            ),
+            StarterDomainSpec(
+                name = "02 System Design",
+                colorHex = "#3B82F6",
+                tasks = listOf(
+                    "Vertical vs Horizontal Scaling",
+                    "Load Balancing",
+                    "Caching",
+                    "CDN",
+                    "Database Sharding",
+                    "Replication",
+                    "CAP Theorem",
+                    "Consistency Models",
+                    "Consistent Hashing",
+                    "Message Queues",
+                    "Rate Limiting",
+                    "API Gateway",
+                    "Monolith vs Microservices",
+                    "SQL vs NoSQL",
+                    "Indexing",
+                    "Forward & Reverse Proxy",
+                    "Heartbeats & Health Checks",
+                    "Idempotency",
+                    "Bloom Filters",
+                    "Distributed Transactions"
+                )
+            ),
+            StarterDomainSpec(
+                name = "03 SQL",
+                colorHex = "#10B981",
+                tasks = listOf(
+                    "SELECT",
+                    "WHERE",
+                    "ORDER BY",
+                    "GROUP BY",
+                    "HAVING",
+                    "DISTINCT",
+                    "LIMIT / OFFSET",
+                    "INNER JOIN",
+                    "LEFT JOIN",
+                    "COUNT · SUM · AVG",
+                    "CASE WHEN",
+                    "WITH (CTE)",
+                    "ROW_NUMBER() OVER",
+                    "INSERT INTO",
+                    "UPDATE",
+                    "DELETE",
+                    "CREATE TABLE",
+                    "ALTER TABLE",
+                    "CREATE INDEX",
+                    "DROP TABLE"
+                )
+            ),
+            StarterDomainSpec(
+                name = "04 APIs",
+                colorHex = "#8B5CF6",
+                tasks = listOf(
+                    "What is an API",
+                    "REST",
+                    "HTTP Methods",
+                    "Status Codes",
+                    "Request & Response",
+                    "Headers",
+                    "JSON",
+                    "Endpoints & Resources",
+                    "Query & Path Params",
+                    "API Keys",
+                    "OAuth 2.0 & JWT",
+                    "Rate Limiting",
+                    "Pagination",
+                    "Versioning",
+                    "Idempotency",
+                    "CORS",
+                    "GraphQL",
+                    "gRPC",
+                    "Webhooks",
+                    "OpenAPI Docs"
+                )
+            ),
+            StarterDomainSpec(
+                name = "06 Computer Networks",
+                colorHex = "#06B6D4",
+                tasks = listOf(
+                    "OSI Model",
+                    "TCP/IP Model",
+                    "IP Addressing",
+                    "Subnetting & CIDR",
+                    "MAC Address & ARP",
+                    "DNS",
+                    "DHCP",
+                    "TCP vs UDP",
+                    "3-Way Handshake",
+                    "Ports & Sockets",
+                    "HTTP & HTTPS",
+                    "TLS / SSL",
+                    "NAT",
+                    "Routing",
+                    "Switches vs Routers",
+                    "Firewalls",
+                    "Proxies & VPN",
+                    "Load Balancers",
+                    "Latency",
+                    "Bandwidth & Throughput"
+                )
+            ),
+            StarterDomainSpec(
+                name = "07 Linux",
+                colorHex = "#EAB308",
+                tasks = listOf(
+                    "File System Hierarchy",
+                    "ls · cd · pwd",
+                    "cp · mv · rm",
+                    "mkdir · touch",
+                    "cat · less · head · tail",
+                    "Permissions (chmod)",
+                    "Ownership (chown)",
+                    "Users & Groups",
+                    "grep",
+                    "find",
+                    "Pipes & Redirection",
+                    "Processes (ps · top)",
+                    "kill & Signals",
+                    "Package Managers",
+                    "Environment Variables",
+                    "Bash Scripting",
+                    "cron Jobs",
+                    "SSH",
+                    "curl · ping · netstat",
+                    "systemd & Services"
+                )
+            )
+        )
     }
 }

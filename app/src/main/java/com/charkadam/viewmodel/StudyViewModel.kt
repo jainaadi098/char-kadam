@@ -61,6 +61,9 @@ class StudyViewModel(
                 initialValue = null
             )
 
+    private val _hasCompletedSplash = MutableStateFlow(false)
+    val hasCompletedSplash: StateFlow<Boolean> = _hasCompletedSplash.asStateFlow()
+
     private val _isSetupBypassed = MutableStateFlow(false)
     val isSetupBypassed: StateFlow<Boolean> = _isSetupBypassed.asStateFlow()
 
@@ -149,8 +152,12 @@ class StudyViewModel(
             )
 
     // -------------------------------------------------------------------------
-    // Onboarding Setup Gate Actions
+    // Onboarding & Splash Actions
     // -------------------------------------------------------------------------
+
+    fun completeSplash() {
+        _hasCompletedSplash.value = true
+    }
 
     fun startFresh() {
         _isSetupBypassed.value = true
@@ -270,6 +277,21 @@ class StudyViewModel(
                 title = trimmedTitle,
                 deadline = deadline?.trim()?.takeIf { it.isNotEmpty() }
             )
+        }
+    }
+
+    /**
+     * Single-Domain Group Add: splits newline-separated task titles and inserts
+     * each non-blank line as a separate [TaskEntity] row in [domainId].
+     */
+    fun addTasksBulk(domainId: Long, rawTitles: String) {
+        val titles = rawTitles.lines()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        if (titles.isEmpty()) return
+
+        viewModelScope.launch {
+            repository.addTasksBulk(domainId = domainId, titles = titles)
         }
     }
 
